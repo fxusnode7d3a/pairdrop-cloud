@@ -1,0 +1,37 @@
+name: Deploy pairdrop-cloud to Cloud Run
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SA_EMAIL != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_EMAIL }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy pairdrop-cloud to Cloud Run (us-west2)
+        run: |
+          gcloud run deploy pairdrop-cloud \
+            --source . \
+            --region us-west2 \
+            --project totemic-phalanx-54flp \
+            --allow-unauthenticated \
+            --port 8080 \
+            --quiet
